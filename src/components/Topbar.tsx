@@ -38,7 +38,7 @@ function Topbar({ stores, selectedStoreId, onStoreChange, onOpenMenu }: TopbarPr
 
       <div className="topbar-tools">
         {API_MODE === 'mock' ? <span className="demo-pill">Demonstração</span> : null}
-        <label className="topbar-store">
+        {stores.length ? <label className="topbar-store">
           Loja
           <select className="form-select form-select-sm" value={selectedStoreId} onChange={handleStoreChange}>
             {stores.map((store) => (
@@ -47,7 +47,7 @@ function Topbar({ stores, selectedStoreId, onStoreChange, onOpenMenu }: TopbarPr
               </option>
             ))}
           </select>
-        </label>
+        </label> : null}
 
         {sessionActive && currentUser ? (
           <div className="topbar-user">

@@ -4,6 +4,13 @@ import type { EslCommandResult } from '../../types/esl';
 const ESL_BFF_BASE = import.meta.env.VITE_ESL_BFF_BASE ?? '/api/esl';
 const ADMIN_BFF_BASE = '/api/admin';
 
+// A seleção fica fixa enquanto esta página estiver aberta. Trocar de loja
+// recarrega a página para que operações em andamento mantenham seu escopo.
+let storeId = '';
+export function bindPageToStore(id: string) {
+  storeId = id;
+}
+
 function joinPath(basePath: string, path: string) {
   const base = basePath.endsWith('/') ? basePath.slice(0, -1) : basePath;
   const suffix = path.startsWith('/') ? path : `/${path}`;
@@ -65,6 +72,7 @@ export async function bffRequest<TData>(basePath: string, path: string, init?: R
         Accept: 'application/json',
         'Content-Type': 'application/json',
         'X-Request-ID': requestId,
+      ...(storeId && (basePath === ESL_BFF_BASE || path === '/dashboard') ? { 'X-Vhera-Store': storeId } : {}),
         ...buildAuthHeaders(),
         ...(init?.headers ?? {}),
         ...extraHeaders

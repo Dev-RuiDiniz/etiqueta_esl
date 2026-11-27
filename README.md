@@ -41,6 +41,14 @@ O backend local usa SQLite no volume `vhera-data`. O teste da etiqueta segue o [
 
 Com Node.js 20+ e npm, rode `npm ci`, defina `$env:VITE_API_MODE = 'mock'` e execute `npm run dev`.
 
+## Operar com mais de uma loja
+
+Em **Administração → Lojas**, cadastre o nome e o código atribuído pela GreenDisplay. O código é único. No topo, escolha a unidade para consultar seus dados e enviar operações para seu código. O painel recarrega ao trocar de loja. Conclua envios em andamento antes de trocar. Usuários autenticados podem selecionar qualquer unidade cadastrada. A criação exige perfil administrador ou desenvolvedor.
+
+Para habilitar o recurso no BFF, configure `VHERA_MULTI_STORE=true`, SQLite com armazenamento persistente e autenticação ativa. A configuração de conexão da GreenDisplay é compartilhada. O código de loja é aplicado por unidade. Uma instalação que já usa `ESL_STORE_CODE` cadastra esse código como loja legada e mantém o banco anterior associado a ela.
+
+O cadastro fica em `data/stores.sqlite` dentro de `BFF_DATA_DIR`. As novas unidades guardam dados em `stores/<id>`. Para preservar o cadastro, os dados e a associação entre eles, inclua o diretório inteiro em backups de manutenção com o BFF parado. A implantação serverless atual mantém o modo de loja única.
+
 ## Onde encontrar cada informação
 
 | Quero saber… | Onde ler |

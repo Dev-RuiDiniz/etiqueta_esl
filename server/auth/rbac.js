@@ -7,6 +7,8 @@ const SUPER_ADMIN_ROLES = ['desenvolvedor'];
 
 export function resolveRequiredRoles(method, pathname) {
   if (pathname.startsWith('/api/admin/')) {
+    if (pathname === '/api/admin/stores') return method === 'GET' ? USER_ROLES : USER_ADMIN_ROLES;
+
     if (pathname === '/api/admin/dashboard' || pathname === '/api/admin/users') {
       return USER_ADMIN_ROLES;
     }

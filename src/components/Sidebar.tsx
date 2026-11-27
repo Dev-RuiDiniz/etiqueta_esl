@@ -4,6 +4,7 @@ import BrandSignature from './BrandSignature';
 
 type SidebarProps = {
   onNavigate?: () => void;
+  showStores?: boolean;
 };
 
 const primaryNavItems = [
@@ -30,7 +31,7 @@ function NavIcon({ name }: { name: string }) {
   );
 }
 
-function Sidebar({ onNavigate }: SidebarProps) {
+function Sidebar({ onNavigate, showStores }: SidebarProps) {
   const currentUser = getEffectiveUser();
   const showAdminNav = canAccessAdmin(currentUser);
 
@@ -61,7 +62,7 @@ function Sidebar({ onNavigate }: SidebarProps) {
         <div className="sidebar-section">
           <p className="sidebar-section-title mb-2">Administração</p>
           <nav className="nav flex-column gap-1" aria-label="Administração">
-            {adminNavItems.map((item) => (
+            {(showStores ? [...adminNavItems, { to: '/admin/lojas', label: 'Lojas', icon: 'catalog' }] : adminNavItems).map((item) => (
               <NavLink
                 key={item.to}
                 className={({ isActive }) =>

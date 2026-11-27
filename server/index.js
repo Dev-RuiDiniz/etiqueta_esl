@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { createStoreRegistry, sendStoreResult } from './admin/stores.js';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { createAdminRoutes } from './admin/routes.js';
@@ -48,7 +50,7 @@ function extractBearerToken(headerValue) {
   return token.trim();
 }
 
-export async function createBffRuntime({ configOverrides = {} } = {}) {
+export async function createBffRuntime({ configOverrides = {}, sharedAuth = null } = {}) {
   // Carrega .env/.env.local sem dependências externas.
   loadDotEnv();
 
@@ -58,9 +60,19 @@ export async function createBffRuntime({ configOverrides = {} } = {}) {
   };
 
   assertAuthConfig(config);
+  if (config.multiStoreEnabled && (config.persistenceMode !== 'sqlite' || config.serverless || !config.authEnabled)) {
+    throw new Error('Multi-loja exige SQLite, backend persistente e autenticação habilitada.');
+  }
 
   const logger = createLogger(config);
   const repositories = await createRepositories(config);
+  const storeRegistry = await createStoreRegistry({
+    config,
+    repositories,
+    legacyStoreCode: configOverrides.storeCode ?? process.env.ESL_STORE_CODE
+  });
+  const legacyStore = storeRegistry?.list().find((store) => store.id === 'legacy');
+  if (legacyStore) config.storeCode = legacyStore.store_code;
 
   // O runtime é montado em camadas para manter dependências explícitas:
   // repositórios -> serviços de domínio -> rotas -> jobs -> servidor HTTP.
@@ -141,21 +153,21 @@ export async function createBffRuntime({ configOverrides = {} } = {}) {
     ledService
   });
 
-  const authService = new AuthService({
+  const authService = sharedAuth?.authService ?? new AuthService({
     config,
     userRepo: repositories.userRepo,
     refreshTokenRepo: repositories.refreshTokenRepo,
     logger
   });
 
-  await authService.ensureDefaultAdmin();
+  if (!sharedAuth) await authService.ensureDefaultAdmin();
 
   const adminService = new AdminService({
     authService,
-    refreshTokenRepo: repositories.refreshTokenRepo,
+    refreshTokenRepo: sharedAuth?.refreshTokenRepo ?? repositories.refreshTokenRepo,
     deadLetterRepo: repositories.deadLetterRepo,
     catalogService,
-    templateService,
+    templateService: getMissingEslConfig(config).length ? { queryTemplates: async () => ({ data: [] }) } : templateService,
     statusService
   });
 
@@ -420,8 +432,41 @@ export async function createBffRuntime({ configOverrides = {} } = {}) {
   }
 
   const stopJobs = [];
+  const storeRuntimes = new Map();
+  let jobsStarted = false;
+
+  function getStoreRuntime(store) {
+    if (store.id === 'legacy') {
+      return Promise.resolve({ eslRoute, adminRoute });
+    }
+    if (!storeRuntimes.has(store.id)) {
+      const runtime = createBffRuntime({
+        configOverrides: {
+          ...config,
+          multiStoreEnabled: false,
+          storeCode: store.store_code,
+          dataDir: join(repositories.storagePaths.baseDir, 'stores', store.id)
+        },
+        sharedAuth: { authService, refreshTokenRepo: repositories.refreshTokenRepo }
+      }).then((child) => {
+        if (jobsStarted) child.startJobs();
+        return child;
+      }).catch((error) => {
+        storeRuntimes.delete(store.id);
+        throw error;
+      });
+      storeRuntimes.set(store.id, runtime);
+    }
+    return storeRuntimes.get(store.id);
+  }
 
   function startJobs() {
+    jobsStarted = true;
+    if (storeRegistry) {
+      for (const store of storeRegistry.list()) {
+        void getStoreRuntime(store).catch((err) => logger.error({ err, storeId: store.id }, 'Falha ao iniciar loja'));
+      }
+    }
     // Jobs só são ligados depois de toda a malha de serviços estar pronta.
     // Isso evita que tarefas periódicas corram com dependências incompletas.
     if (config.serverless) {
@@ -458,7 +503,7 @@ export async function createBffRuntime({ configOverrides = {} } = {}) {
       logger.info('Local backup job disabled by configuration.');
     }
 
-    if (!config.jobsEnabled) {
+    if (!config.jobsEnabled || (storeRegistry && !legacyStore)) {
       logger.info('Background ESL jobs disabled by configuration.');
       return;
     }
@@ -516,6 +561,8 @@ export async function createBffRuntime({ configOverrides = {} } = {}) {
       stop();
     }
 
+    await Promise.allSettled([...storeRuntimes.values()].map(async (runtime) => (await runtime).stopAll()));
+    storeRegistry?.close();
     await repositories.close();
   }
 
@@ -677,12 +724,35 @@ export async function createBffRuntime({ configOverrides = {} } = {}) {
 
       req.user = await authorizeRequest(req, url.pathname, config, authService);
 
-      const adminHandled = await adminRoute(req, res, url, body);
+      if (url.pathname === '/api/admin/stores') {
+        if (req.method === 'GET') {
+          sendStoreResult(res, { enabled: Boolean(storeRegistry), stores: storeRegistry?.list() ?? [] }, requestId);
+          return;
+        }
+        if (req.method === 'POST' && storeRegistry) {
+          const store = storeRegistry.create(body);
+          if (jobsStarted) void getStoreRuntime(store).catch((err) => logger.error({ err, storeId: store.id }, 'Falha ao iniciar loja'));
+          sendStoreResult(res, store, requestId, 201);
+          return;
+        }
+      }
+
+      let routes = { eslRoute, adminRoute };
+      if (storeRegistry && (url.pathname.startsWith('/api/esl/') || url.pathname === '/api/admin/dashboard')) {
+        const storeId = req.headers['x-vhera-store'];
+        if (typeof storeId === 'string' && storeId) {
+          routes = await getStoreRuntime(storeRegistry.get(storeId));
+        } else {
+          throw Object.assign(new Error('Selecione uma loja.'), { statusCode: 422, code: 'STORE_REQUIRED' });
+        }
+      }
+
+      const adminHandled = await routes.adminRoute(req, res, url, body);
       if (adminHandled) {
         return;
       }
 
-      const handled = await eslRoute(req, res, url, body);
+      const handled = await routes.eslRoute(req, res, url, body);
       if (handled) {
         return;
       }
@@ -722,6 +792,8 @@ export async function createBffRuntime({ configOverrides = {} } = {}) {
       authService,
       adminService
     },
+    eslRoute,
+    adminRoute,
     startJobs,
     stopAll,
     handler

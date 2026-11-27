@@ -21,6 +21,8 @@ export function loadConfig() {
   // Centraliza variáveis da integração ESL/BFF.
   // Todos os módulos dependem deste objeto para evitar configuração espalhada.
   return {
+    multiStoreEnabled: asBoolean(process.env.VHERA_MULTI_STORE, false),
+    legacyStoreName: (process.env.VHERA_LEGACY_STORE_NAME ?? '').trim(),
     port: Number(process.env.BFF_PORT ?? 8787),
     eslHost: (process.env.ESL_HOST ?? '').trim(),
     clientId: (process.env.ESL_CLIENT_ID ?? '').trim(),

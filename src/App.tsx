@@ -3,6 +3,7 @@ import { canAccessAdmin, getEffectiveUser } from './lib/auth';
 import AppLayout from './layouts/AppLayout';
 import Alertas from './pages/Alertas';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminStores from './pages/AdminStores';
 import AdminUsers from './pages/AdminUsers';
 import Atualizacoes, { AtualizacaoIndividualPage, AtualizacaoLotePage } from './pages/Atualizacoes';
 import Dashboard from './pages/Dashboard';
@@ -52,6 +53,7 @@ function App() {
           </AdminAccessRoute>
         }
       />
+      <Route path="/admin/lojas" element={<AdminAccessRoute><AdminStores /></AdminAccessRoute>} />
       <Route path="/alertas" element={<Alertas />} />
       <Route path="/historico" element={<Historico />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
