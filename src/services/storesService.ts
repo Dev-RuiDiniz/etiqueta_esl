@@ -1,6 +1,7 @@
-import { adminGet, adminPost } from './esl/apiClient';
+import { adminGet, adminPatch, adminPost } from './esl/apiClient';
 
-export type Store = { id: string; name: string; store_code: string };
+export type Store = { id: string; name: string; store_code: string; cnpj?: string | null; address?: string | null };
+type StoreDetails = { name: string; cnpj: string; address: string };
 
 const selectionKey = 'vhera-selected-store';
 
@@ -9,9 +10,13 @@ export async function listStores() {
   return result.data;
 }
 
-export async function createStore(input: { name: string; store_code: string }) {
+export async function createStore(input: StoreDetails & { store_code: string }) {
   const result = await adminPost<Store, typeof input>('/stores', input);
   return result.data;
+}
+
+export async function updateStore(id: string, input: StoreDetails) {
+  return (await adminPatch<Store, StoreDetails>(`/stores/${encodeURIComponent(id)}`, input)).data;
 }
 
 export function getPreferredStore() {

@@ -726,7 +726,11 @@ export async function createBffRuntime({ configOverrides = {}, sharedAuth = null
 
       if (url.pathname === '/api/admin/stores') {
         if (req.method === 'GET') {
-          sendStoreResult(res, { enabled: Boolean(storeRegistry), stores: storeRegistry?.list() ?? [] }, requestId);
+          const stores = storeRegistry?.list() ?? [];
+          const visibleStores = req.user?.role === 'usuario'
+            ? stores.map(({ id, name, store_code }) => ({ id, name, store_code }))
+            : stores;
+          sendStoreResult(res, { enabled: Boolean(storeRegistry), stores: visibleStores }, requestId);
           return;
         }
         if (req.method === 'POST' && storeRegistry) {
@@ -735,6 +739,12 @@ export async function createBffRuntime({ configOverrides = {}, sharedAuth = null
           sendStoreResult(res, store, requestId, 201);
           return;
         }
+      }
+
+      const storeDetailsMatch = url.pathname.match(/^\/api\/admin\/stores\/([A-Za-z0-9-]+)$/);
+      if (req.method === 'PATCH' && storeRegistry && storeDetailsMatch) {
+        sendStoreResult(res, storeRegistry.updateDetails(storeDetailsMatch[1], body), requestId);
+        return;
       }
 
       let routes = { eslRoute, adminRoute };

@@ -43,7 +43,7 @@ Com Node.js 20+ e npm, rode `npm ci`, defina `$env:VITE_API_MODE = 'mock'` e exe
 
 ## Operar com mais de uma loja
 
-Em **Administração → Lojas**, cadastre o nome e o código atribuído pela GreenDisplay. O código é único. No topo, escolha a unidade para consultar seus dados e enviar operações para seu código. O painel recarrega ao trocar de loja. Conclua envios em andamento antes de trocar. Usuários autenticados podem selecionar qualquer unidade cadastrada. A criação exige perfil administrador ou desenvolvedor.
+Em **Administração → Lojas**, cadastre o nome e o código atribuído pela GreenDisplay. O código é único. Informe também o CNPJ e o endereço completo, se disponíveis. Use **Editar** para complementar a identificação de lojas existentes. No topo, escolha a unidade para consultar seus dados e enviar operações para seu código. O painel recarrega ao trocar de loja. Conclua envios em andamento antes de trocar. Usuários autenticados podem selecionar qualquer unidade cadastrada. A criação exige perfil administrador ou desenvolvedor.
 
 Para habilitar o recurso no BFF, configure `VHERA_MULTI_STORE=true`, SQLite com armazenamento persistente e autenticação ativa. A configuração de conexão da GreenDisplay é compartilhada. O código de loja é aplicado por unidade. Uma instalação que já usa `ESL_STORE_CODE` cadastra esse código como loja legada e mantém o banco anterior associado a ela.
 

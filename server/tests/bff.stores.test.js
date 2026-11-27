@@ -33,6 +33,9 @@ it('preserva a loja legada e isola preços, catálogo e envio por unidade', asyn
     expect(list.body.data.stores).toMatchObject([{ id: 'legacy', store_code: '001' }]);
     const created = await admin(request.post('/api/admin/stores')).send({ name: 'Unidade Sul', store_code: '002' }).expect(201);
     const other = created.body.data.id;
+    const updated = await admin(request.patch(`/api/admin/stores/${other}`))
+      .send({ name: 'Unidade Sul', cnpj: '12.345.678/0001-90', address: 'Rua de Teste, 123', store_code: '999' }).expect(200);
+    expect(updated.body.data).toMatchObject({ id: other, store_code: '002', cnpj: '12.345.678/0001-90', address: 'Rua de Teste, 123' });
     await admin(request.post('/api/admin/stores')).send({ name: 'Duplicada', store_code: '002' }).expect(409);
     await request.get('/api/admin/stores').expect(401);
     await admin(request.get('/api/esl/products')).expect(422);
@@ -43,7 +46,10 @@ it('preserva a loja legada e isola preços, catálogo e envio por unidade', asyn
     const operator = (await request.post('/api/auth/login').send({
       email: 'operador@local.test', password: 'Senha-teste-123'
     }).expect(200)).body.data.access_token;
-    await request.get('/api/admin/stores').set('Authorization', `Bearer ${operator}`).expect(200);
+    const operatorStores = await request.get('/api/admin/stores').set('Authorization', `Bearer ${operator}`).expect(200);
+    expect(operatorStores.body.data.stores.find(({ id }) => id === other)).not.toHaveProperty('cnpj');
+    await request.patch(`/api/admin/stores/${other}`).set('Authorization', `Bearer ${operator}`)
+      .send({ name: 'Bloqueada' }).expect(403);
     await request.post('/api/admin/stores').set('Authorization', `Bearer ${operator}`)
       .send({ name: 'Bloqueada', store_code: '003' }).expect(403);
 
@@ -66,6 +72,8 @@ it('preserva a loja legada e isola preços, catálogo e envio por unidade', asyn
     runtime = await createBffRuntime({ configOverrides });
     request = supertest(createServer(runtime.handler));
     token = await login();
+    const persisted = await admin(request.get('/api/admin/stores')).expect(200);
+    expect(persisted.body.data.stores.find(({ id }) => id === other)).toMatchObject({ cnpj: '12.345.678/0001-90', address: 'Rua de Teste, 123' });
     expect((await read('/api/esl/products', other)).products[0].price).toBe(20);
   } finally {
     if (runtime) await runtime.stopAll();
