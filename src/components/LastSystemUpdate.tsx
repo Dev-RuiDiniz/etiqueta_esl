@@ -14,13 +14,13 @@ function LastSystemUpdate({ update }: LastSystemUpdateProps) {
         : 'status-pill status-pill--attention';
 
   return (
-    <section className="card border-0 shadow-sm h-100 app-surface">
+    <section className="card app-surface dashboard-sync">
       <div className="card-body d-flex flex-column gap-2">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <h2 className="h6 mb-0">Última leitura do ecossistema LiveLabel</h2>
+          <h2 className="h6 mb-0">Última sincronização</h2>
           <span className={badgeClass}>{update.status}</span>
         </div>
-        <p className="mb-0">Atualizado em: {formatDateTimeBR(update.timestamp)}</p>
+        <time className="small text-muted" dateTime={update.timestamp}>{formatDateTimeBR(update.timestamp)}</time>
       </div>
     </section>
   );

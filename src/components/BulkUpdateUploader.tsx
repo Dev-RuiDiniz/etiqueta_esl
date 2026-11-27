@@ -105,12 +105,13 @@ function BulkUpdateUploader() {
       <div className="card-body">
         <h2 className="h5 mb-3">Atualização em lote</h2>
 
-        <div className="row g-3 align-items-end">
+        <div className="row g-3 align-items-end operational-form">
           <div className="col-12 col-lg-8">
             <label htmlFor="bulk-csv" className="form-label">
               Arquivo CSV
             </label>
-            <input id="bulk-csv" className="form-control" type="file" accept=".csv,text/csv" onChange={handleFileChange} />
+            <input id="bulk-csv" aria-describedby="bulk-csv-help" className="form-control" type="file" accept=".csv,text/csv" onChange={handleFileChange} />
+            <div id="bulk-csv-help" className="form-text">Colunas em ordem: SKU, novo preço e código da etiqueta.</div>
           </div>
           <div className="col-12 col-lg-4 d-grid">
             <button type="button" className="btn btn-outline-primary" disabled={!selectedFile || isParsing} onClick={() => void handleProcessFile()}>
@@ -140,28 +141,28 @@ function BulkUpdateUploader() {
 
         {csvRows.length > 0 ? (
           <>
-            <div className="table-responsive mt-3">
-              <table className="table table-sm table-striped align-middle admin-table">
-                <thead>
-                  <tr>
-                    <th scope="col">SKU</th>
-                    <th scope="col">Tag ID</th>
-                    <th scope="col">Novo preço</th>
+            <div className="table-responsive operational-table-frame mt-3">
+              <table className="table table-hover align-middle operational-table mb-0" role="table" aria-label="Prévia do arquivo CSV">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">SKU</th>
+                    <th scope="col" role="columnheader">Etiqueta</th>
+                    <th scope="col" role="columnheader">Novo preço</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {previewRows.map((row) => (
-                    <tr key={row.id}>
-                      <td>{row.sku ?? '—'}</td>
-                      <td>{row.tagId ?? '—'}</td>
-                      <td>{formatCurrencyBRL(row.newPrice)}</td>
+                    <tr role="row" key={row.id}>
+                      <td role="cell" data-label="SKU">{row.sku ?? '—'}</td>
+                      <td role="cell" data-label="Etiqueta">{row.tagId ?? '—'}</td>
+                      <td role="cell" data-label="Novo preço" className="record-price">{formatCurrencyBRL(row.newPrice)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
 
-            <div className="d-flex justify-content-between align-items-center mt-3">
+            <div className="operational-toolbar operational-submit mt-3">
               <small className="text-muted">
                 Prévia exibindo {previewRows.length} de {csvRows.length} linha(s).
               </small>
@@ -174,7 +175,9 @@ function BulkUpdateUploader() {
           <div className="app-alert app-alert--neutral mt-3 mb-0">Nenhum item carregado para atualização em lote.</div>
         )}
 
-        <BulkUpdateTable items={processedItems} isProcessing={isProcessing} onRetryItem={(itemId) => void handleRetryItem(itemId)} />
+        {processedItems.length > 0 ? (
+          <BulkUpdateTable items={processedItems} isProcessing={isProcessing} onRetryItem={(itemId) => void handleRetryItem(itemId)} />
+        ) : null}
       </div>
     </div>
   );

@@ -222,3 +222,6 @@ backups/
 !src/lib/**
 .claude/worktrees/optimistic-margulis/
 .vercel
+
+# Credenciais locais do Docker
+.env.docker

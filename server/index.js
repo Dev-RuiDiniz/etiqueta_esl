@@ -735,7 +735,7 @@ export async function startBffServer(options = {}) {
   const server = createServer(runtime.handler);
 
   await new Promise((resolve) => {
-    server.listen(runtime.config.port, () => {
+    server.listen(runtime.config.port, process.env.BFF_HOST || undefined, () => {
       runtime.logger.info({ port: runtime.config.port }, 'esl-bff listening');
       resolve();
     });

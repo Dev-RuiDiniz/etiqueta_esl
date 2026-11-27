@@ -31,8 +31,22 @@ function AlertFiltersBar({ filters, onFilterChange, onClearFilters }: AlertFilte
   return (
     <section className="card border-0 shadow-sm mb-3 app-surface">
       <div className="card-body">
-        <div className="row g-3 align-items-end">
-          <div className="col-12 col-md-6 col-lg-2">
+        <div className="operational-filters compact-filters">
+          <div className="filter-field filter-wide">
+            <label className="form-label" htmlFor="alerts-filter-query">
+              Buscar
+            </label>
+            <input
+              id="alerts-filter-query"
+              className="form-control"
+              type="search"
+              placeholder="Ativo ID, SKU ou produto"
+              value={queryDraft}
+              onChange={(event) => setQueryDraft(event.target.value)}
+            />
+          </div>
+
+          <div className="filter-field">
             <label className="form-label" htmlFor="alerts-filter-type">
               Tipo
             </label>
@@ -49,7 +63,7 @@ function AlertFiltersBar({ filters, onFilterChange, onClearFilters }: AlertFilte
             </select>
           </div>
 
-          <div className="col-12 col-md-6 col-lg-2">
+          <div className="filter-field">
             <label className="form-label" htmlFor="alerts-filter-priority">
               Prioridade
             </label>
@@ -67,7 +81,7 @@ function AlertFiltersBar({ filters, onFilterChange, onClearFilters }: AlertFilte
             </select>
           </div>
 
-          <div className="col-12 col-md-6 col-lg-2">
+          <div className="filter-field">
             <label className="form-label" htmlFor="alerts-filter-status">
               Status
             </label>
@@ -83,21 +97,7 @@ function AlertFiltersBar({ filters, onFilterChange, onClearFilters }: AlertFilte
             </select>
           </div>
 
-          <div className="col-12 col-md-6 col-lg-4">
-            <label className="form-label" htmlFor="alerts-filter-query">
-              Buscar
-            </label>
-            <input
-              id="alerts-filter-query"
-              className="form-control"
-              type="search"
-              placeholder="Ativo ID, SKU ou produto"
-              value={queryDraft}
-              onChange={(event) => setQueryDraft(event.target.value)}
-            />
-          </div>
-
-          <div className="col-12 col-lg-2 d-grid">
+          <div className="filter-actions d-grid">
             <button type="button" className="btn btn-outline-secondary" onClick={onClearFilters}>
               Limpar filtros
             </button>

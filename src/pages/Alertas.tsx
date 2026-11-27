@@ -114,11 +114,10 @@ function Alertas() {
   };
 
   return (
-    <div className="container-fluid px-0 alerts-page">
+    <div className="container-fluid px-0 alerts-page operational-page">
       <header className="page-header mb-4">
-        <span className="eyebrow">LiveLabel</span>
         <h1 className="h3 mb-1">Incidentes operacionais</h1>
-        <p className="text-muted mb-0">Fila viva de eventos que exigem ação para manter a operação digital sustentável.</p>
+        <p className="text-muted mb-0">Encontre incidentes por tipo, prioridade ou status e acompanhe a resolução.</p>
       </header>
 
       {actionFeedback ? (

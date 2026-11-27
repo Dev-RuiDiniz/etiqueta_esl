@@ -76,11 +76,10 @@ function Historico() {
   }, []);
 
   return (
-    <div className="container-fluid px-0 history-page">
+    <div className="container-fluid px-0 history-page operational-page">
       <header className="page-header mb-4">
-        <span className="eyebrow">LiveLabel</span>
         <h1 className="h3 mb-1">Rastreabilidade da operação</h1>
-        <p className="text-muted mb-0">Linha do tempo das alterações enviadas à rede de etiquetas digitais LiveLabel.</p>
+        <p className="text-muted mb-0">Consulte alterações de preço por período, SKU, etiqueta ou status.</p>
       </header>
 
       {error ? (

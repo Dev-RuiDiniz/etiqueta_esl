@@ -5,16 +5,13 @@ type KpiCardProps = {
   icon?: string;
 };
 
-function KpiCard({ title, value, helperText = 'Atualizado agora', icon }: KpiCardProps) {
+function KpiCard({ title, value, helperText, icon }: KpiCardProps) {
   return (
-    <article className="card border-0 shadow-sm h-100 dashboard-kpi-card app-surface">
+    <article className={`card app-surface dashboard-kpi-card dashboard-kpi-card--${icon ?? 'default'}`}>
       <div className="card-body">
-        <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
-          <p className="text-muted text-uppercase small mb-0">{title}</p>
-          {icon ? <span aria-hidden="true" className="dashboard-kpi-icon">{icon}</span> : null}
-        </div>
-        <p className="display-6 fw-semibold mb-1 dashboard-kpi-value">{value}</p>
-        <p className="small text-muted mb-0">{helperText}</p>
+        <p className="dashboard-kpi-label">{title}</p>
+        <p className="dashboard-kpi-value">{typeof value === 'number' ? value.toLocaleString('pt-BR') : value}</p>
+        {helperText ? <p className="small text-muted mb-0">{helperText}</p> : null}
       </div>
     </article>
   );

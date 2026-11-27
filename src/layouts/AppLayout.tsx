@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useRef, useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import Topbar from '../components/Topbar';
 import { stores } from '../mocks';
@@ -8,12 +8,10 @@ type AppLayoutProps = {
 };
 
 function AppLayout({ children }: AppLayoutProps) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const menuRef = useRef<HTMLDialogElement>(null);
   const [selectedStoreId, setSelectedStoreId] = useState(stores[0].id);
 
-  const closeSidebar = () => {
-    setIsSidebarOpen(false);
-  };
+
 
   return (
     <div className="app-shell">
@@ -26,16 +24,18 @@ function AppLayout({ children }: AppLayoutProps) {
           stores={stores}
           selectedStoreId={selectedStoreId}
           onStoreChange={setSelectedStoreId}
-          onOpenMenu={() => setIsSidebarOpen(true)}
+          onOpenMenu={() => menuRef.current?.showModal()}
         />
 
-        <main className="app-content-area p-3 p-md-4">{children}</main>
+        <main className="app-content-area">{children}</main>
       </div>
 
-      <div className={`sidebar-mobile-backdrop ${isSidebarOpen ? 'show' : ''}`} onClick={closeSidebar} />
-      <aside className={`app-sidebar-mobile ${isSidebarOpen ? 'show' : ''}`}>
-        <Sidebar onNavigate={closeSidebar} />
-      </aside>
+      <dialog ref={menuRef} className="app-sidebar-mobile" aria-label="Menu de navegação">
+        <button className="drawer-close" type="button" onClick={() => menuRef.current?.close()}>
+          Fechar menu
+        </button>
+        <Sidebar onNavigate={() => menuRef.current?.close()} />
+      </dialog>
     </div>
   );
 }

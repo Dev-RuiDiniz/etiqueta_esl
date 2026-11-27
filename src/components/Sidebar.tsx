@@ -10,13 +10,13 @@ const primaryNavItems = [
   { to: '/dashboard', label: 'Visão Geral', icon: 'overview' },
   { to: '/etiquetas', label: 'Rede de Etiquetas', icon: 'network' },
   { to: '/produtos', label: 'Catálogo', icon: 'catalog' },
-  { to: '/atualizacoes/individual', label: 'Atualizações', icon: 'refresh' },
+  { to: '/atualizacoes', label: 'Atualizações', icon: 'refresh' },
   { to: '/alertas', label: 'Incidentes', icon: 'alerts' },
   { to: '/historico', label: 'Rastreabilidade', icon: 'history' }
 ];
 
 const adminNavItems = [
-  { to: '/admin', label: 'Cockpit Admin', icon: 'admin' },
+  { to: '/admin', label: 'Painel administrativo', icon: 'admin' },
   { to: '/admin/usuarios', label: 'Usuários', icon: 'users' }
 ];
 
@@ -35,16 +35,13 @@ function Sidebar({ onNavigate }: SidebarProps) {
   const showAdminNav = canAccessAdmin(currentUser);
 
   return (
-    <aside className="sidebar-panel d-flex flex-column h-100 p-3 border-end">
-      <div className="mb-4 px-2">
-        <BrandSignature theme="dark" showTagline />
-        <div className="sidebar-intro mt-4">
-          <h2 className="h5 mb-1">Cockpit operacional Vhera Tag</h2>
-          <p className="text-muted small mb-0">Monitoramento inteligente de etiquetas digitais com precisão operacional e tecnologia industrial.</p>
-        </div>
+    <div className="sidebar-panel">
+      <div className="sidebar-brand">
+        <BrandSignature theme="dark" compact />
       </div>
 
-      <nav className="nav nav-pills flex-column gap-1">
+      <p className="sidebar-section-title">Operação</p>
+      <nav className="nav flex-column gap-1" aria-label="Operação">
         {primaryNavItems.map((item) => (
           <NavLink
             key={item.to}
@@ -61,9 +58,9 @@ function Sidebar({ onNavigate }: SidebarProps) {
       </nav>
 
       {showAdminNav ? (
-        <div className="sidebar-section mt-4 pt-4">
+        <div className="sidebar-section">
           <p className="sidebar-section-title mb-2">Administração</p>
-          <nav className="nav nav-pills flex-column gap-1">
+          <nav className="nav flex-column gap-1" aria-label="Administração">
             {adminNavItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -71,6 +68,7 @@ function Sidebar({ onNavigate }: SidebarProps) {
                   `nav-link d-flex align-items-center gap-2 sidebar-link ${isActive ? 'active' : ''}`
                 }
                 to={item.to}
+                end
                 onClick={onNavigate}
               >
                 <NavIcon name={item.icon} />
@@ -81,13 +79,7 @@ function Sidebar({ onNavigate }: SidebarProps) {
         </div>
       ) : null}
 
-      <div className="sidebar-footer mt-auto pt-4">
-        <div className="sidebar-footer-card">
-          <span className="sidebar-footer-eyebrow">Posicionamento</span>
-          <p className="mb-0">Etiquetas Digitais industriais para operação logística com precisão técnica e monitoramento em tempo real.</p>
-        </div>
-      </div>
-    </aside>
+    </div>
   );
 }
 

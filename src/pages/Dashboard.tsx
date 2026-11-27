@@ -1,130 +1,77 @@
-import { useMemo } from 'react';
-import KpiCard from '../components/KpiCard';
 import LastSystemUpdate from '../components/LastSystemUpdate';
+import KpiCard from '../components/KpiCard';
 import ErrorState from '../components/common/ErrorState';
+import LoadingState from '../components/common/LoadingState';
 import useAsync from '../hooks/useAsync';
+import { NavLink } from '../lib/router';
 import { getDashboardSummary } from '../services/dashboardService';
 
 function Dashboard() {
-  const { data: summary, loading: isLoading, error, run: reloadDashboard } = useAsync(getDashboardSummary, []);
-
-  const kpiCards = useMemo(() => {
-    if (!summary) {
-      return [];
-    }
-
-    return [
-      {
-        title: 'Ativos monitorados',
-        value: summary.kpis.totalTags,
-        helperText: 'Rede LiveLabel visível agora',
-        icon: 'assets'
-      },
-      {
-        title: 'Conectadas',
-        value: summary.kpis.online,
-        helperText: 'Resposta operacional em tempo real',
-        icon: 'live'
-      },
-      {
-        title: 'Com atenção',
-        value: summary.kpis.offline,
-        helperText: 'Etiquetas ou links sem resposta',
-        icon: 'risk'
-      },
-      {
-        title: 'Energia baixa',
-        value: summary.kpis.lowBattery,
-        helperText: 'Prioridade de manutenção preventiva',
-        icon: 'power'
-      }
-    ];
-  }, [summary]);
+  const { data: summary, loading, error, run } = useAsync(getDashboardSummary, []);
+  const kpis = summary?.kpis;
+  const corridors = [...(summary?.offlineByCorridor ?? [])].filter((item) => item.offline > 0)
+    .sort((a, b) => b.offline - a.offline);
+  const largestOfflineCount = corridors[0]?.offline ?? 1;
 
   return (
-    <div className="container-fluid px-0 dashboard-page">
-      <header className="page-header mb-4">
-        <span className="eyebrow">LiveLabel</span>
-        <h1 className="h3 mb-1">Visão geral da operação sustentável</h1>
-        <p className="text-muted mb-0">Conectividade, saúde da rede de etiquetas e estabilidade operacional em uma leitura única.</p>
+    <div className="dashboard-page">
+      <header className="dashboard-hero">
+        <div>
+          <h1>Visão geral</h1>
+          <p>Acompanhe a conexão e a bateria das etiquetas.</p>
+        </div>
+        <div className="dashboard-actions">
+          <NavLink className="btn dashboard-secondary" to="/etiquetas">Ver etiquetas</NavLink>
+          <NavLink className="btn btn-primary" to="/atualizacoes/individual">Atualizar preço</NavLink>
+        </div>
       </header>
 
       {error ? (
         <ErrorState
-          title="Não foi possível carregar o dashboard"
-          message="Tente novamente para atualizar os indicadores operacionais."
-          onRetry={() => {
-            void reloadDashboard();
-          }}
+          title="Não foi possível carregar a visão geral"
+          message="Tente novamente para consultar os indicadores."
+          onRetry={() => void run()}
         />
       ) : null}
 
-      <section className="row g-3 mb-4" aria-live="polite">
-        {isLoading
-          ? Array.from({ length: 4 }, (_, index) => (
-              <div key={`kpi-skeleton-${index}`} className="col-12 col-sm-6 col-xl-3">
-                <div className="card border-0 shadow-sm h-100 placeholder-glow">
-                  <div className="card-body">
-                    <span className="placeholder col-6 mb-3"></span>
-                    <span className="placeholder col-4 placeholder-lg mb-3"></span>
-                    <span className="placeholder col-7"></span>
-                  </div>
-                </div>
-              </div>
-            ))
-          : kpiCards.map((kpi) => (
-              <div key={kpi.title} className="col-12 col-sm-6 col-xl-3">
-                <KpiCard title={kpi.title} value={kpi.value} helperText={kpi.helperText} icon={kpi.icon} />
-              </div>
-            ))}
-      </section>
+      {loading ? <LoadingState variant="spinner" message="Carregando indicadores..." /> : null}
 
-      <section className="row g-3">
-        <div className="col-12 col-xl-8">
-          <article className="card border-0 shadow-sm h-100 app-surface">
-            <div className="card-body">
-              <div className="d-flex align-items-center justify-content-between mb-3">
-                <h2 className="h6 mb-0">Zonas com perda de conectividade</h2>
-                <span className="small text-muted">Leitura agregada da malha LiveLabel</span>
-              </div>
+      {!loading && kpis && summary ? (
+        <>
+          <section className="dashboard-kpis" aria-label="Indicadores das etiquetas">
+            <KpiCard title="Total de etiquetas" value={kpis.totalTags} icon="assets" />
+            <KpiCard title="Conectadas" value={kpis.online} icon="live" />
+            <KpiCard title="Sem conexão" value={kpis.offline} icon="risk" />
+            <KpiCard title="Bateria baixa" value={kpis.lowBattery} icon="power" />
+          </section>
 
-              {isLoading ? (
-                <div className="placeholder-glow">
-                  {Array.from({ length: 7 }, (_, index) => (
-                    <div key={`corridor-skeleton-${index}`} className="d-flex align-items-center justify-content-between mb-3">
-                      <span className="placeholder col-4"></span>
-                      <span className="placeholder col-2"></span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <ul className="list-group list-group-flush">
-                  {summary?.offlineByCorridor.map((item) => (
-                    <li key={item.corridor} className="list-group-item px-0 d-flex justify-content-between align-items-center">
-                      <span>{item.corridor}</span>
-                      <span className="badge text-bg-light border">{item.offline} ponto(s) em risco</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </article>
-        </div>
-
-        <div className="col-12 col-xl-4">
-          {isLoading ? (
-            <div className="card border-0 shadow-sm h-100 placeholder-glow">
-              <div className="card-body">
-                <span className="placeholder col-7 mb-3"></span>
-                <span className="placeholder col-10 mb-2"></span>
-                <span className="placeholder col-5"></span>
-              </div>
-            </div>
-          ) : summary ? (
+          <section className="dashboard-detail">
             <LastSystemUpdate update={summary.lastUpdate} />
-          ) : null}
-        </div>
-      </section>
+            <article className="card app-surface">
+              <div className="card-body">
+                <h2 className="h5 mb-3">Etiquetas offline por corredor</h2>
+                {corridors.length ? (
+                  <ul className="corridor-list">
+                    {corridors.map((item) => (
+                      <li key={item.corridor}>
+                        <div className="corridor-label">
+                          <span>{item.corridor}</span>
+                          <strong>{item.offline}</strong>
+                        </div>
+                        <div className="corridor-track" aria-hidden="true">
+                          <span style={{ width: `${(item.offline / largestOfflineCount) * 100}%` }} />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-muted mb-0">Nenhum corredor com etiquetas offline no resumo.</p>
+                )}
+              </div>
+            </article>
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }

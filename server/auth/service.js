@@ -130,6 +130,7 @@ export class AuthService {
     if (!user) {
       const error = new Error('Invalid credentials.');
       error.code = 'AUTH_INVALID_CREDENTIALS';
+      error.statusCode = 401;
       throw error;
     }
 
@@ -138,6 +139,7 @@ export class AuthService {
     if (!validPassword) {
       const error = new Error('Invalid credentials.');
       error.code = 'AUTH_INVALID_CREDENTIALS';
+      error.statusCode = 401;
       throw error;
     }
 
@@ -180,6 +182,7 @@ export class AuthService {
     if (!tokenRecord || tokenRecord.revoked) {
       const error = new Error('Invalid refresh token.');
       error.code = 'AUTH_INVALID_REFRESH_TOKEN';
+      error.statusCode = 401;
       throw error;
     }
 
@@ -187,6 +190,7 @@ export class AuthService {
       await this.refreshTokenRepo.revokeToken(tokenHash);
       const error = new Error('Refresh token expired.');
       error.code = 'AUTH_REFRESH_TOKEN_EXPIRED';
+      error.statusCode = 401;
       throw error;
     }
 
@@ -195,6 +199,7 @@ export class AuthService {
     if (!user) {
       const error = new Error('User no longer exists.');
       error.code = 'AUTH_USER_NOT_FOUND';
+      error.statusCode = 401;
       throw error;
     }
 
@@ -225,6 +230,7 @@ export class AuthService {
     if (!user) {
       const error = new Error('User not found for token.');
       error.code = 'AUTH_USER_NOT_FOUND';
+      error.statusCode = 401;
       throw error;
     }
 

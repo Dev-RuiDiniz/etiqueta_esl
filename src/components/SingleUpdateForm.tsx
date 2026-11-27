@@ -155,14 +155,14 @@ function SingleUpdateForm({ preselectedTagId }: SingleUpdateFormProps) {
             <span>Carregando etiquetas...</span>
           </div>
         ) : hasTagError ? (
-          <div className="app-alert app-alert--danger d-flex justify-content-between align-items-center" role="alert">
+          <div className="app-alert app-alert--danger operational-toolbar" role="alert">
             <span>Erro ao carregar etiquetas.</span>
             <button className="btn btn-sm btn-outline-danger" type="button" onClick={() => void loadTags()}>
               Tentar novamente
             </button>
           </div>
         ) : (
-          <form noValidate className={wasValidated ? 'was-validated' : ''} onSubmit={(event) => void handleSubmit(event)}>
+          <form noValidate className={wasValidated ? 'operational-form was-validated' : 'operational-form'} onSubmit={(event) => void handleSubmit(event)}>
             <div className="row g-3">
               <div className="col-12">
                 <label htmlFor="tag-select" className="form-label">
@@ -195,6 +195,7 @@ function SingleUpdateForm({ preselectedTagId }: SingleUpdateFormProps) {
                     id="new-price"
                     className="form-control"
                     type="number"
+                    inputMode="decimal"
                     min="0.01"
                     step="0.01"
                     required
@@ -232,6 +233,7 @@ function SingleUpdateForm({ preselectedTagId }: SingleUpdateFormProps) {
                         id="previous-price"
                         className={`form-control ${isPreviousPriceInvalid ? 'is-invalid' : ''}`}
                         type="number"
+                    inputMode="decimal"
                         min="0"
                         step="0.01"
                         value={previousPrice}
@@ -243,7 +245,7 @@ function SingleUpdateForm({ preselectedTagId }: SingleUpdateFormProps) {
 
                   <div className="col-12 col-md-6">
                     <label htmlFor="promotion-label" className="form-label">
-                      Label promocional
+                      Texto da promoção
                     </label>
                     <input
                       id="promotion-label"
@@ -266,7 +268,7 @@ function SingleUpdateForm({ preselectedTagId }: SingleUpdateFormProps) {
               </div>
             ) : null}
 
-            <div className="d-flex justify-content-end mt-3">
+            <div className="operational-submit mt-3">
               <button type="submit" className="btn btn-primary" disabled={isSubmitting || isPolling}>
                 {isSubmitting || isPolling ? (
                   <>
@@ -287,7 +289,7 @@ function SingleUpdateForm({ preselectedTagId }: SingleUpdateFormProps) {
             role="alert"
           >
             <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-2">
+              <div className="d-flex flex-wrap align-items-center gap-2">
                 <UpdateStatusBadge status={submissionState.status} />
                 {isPolling ? <span className="spinner-border spinner-border-sm" role="status" aria-label="Aguardando confirmação" /> : null}
                 <span className="small text-muted">Código do envio: {formatShortCode(submissionState.requestId)}</span>

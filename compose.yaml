@@ -1,0 +1,30 @@
+services:
+  web:
+    image: vhera-tag-local
+    build: .
+    init: true
+    environment:
+      VITE_API_MODE: ${VITE_API_MODE:-mock}
+      VITE_BFF_TARGET: http://bff:8787
+    ports:
+      - "127.0.0.1:${VHERA_PORT:-5173}:5173"
+
+  bff:
+    image: vhera-tag-local
+    profiles: [real]
+    init: true
+    command: ["npm", "run", "bff"]
+    env_file:
+      - path: .env.docker
+        required: false
+    environment:
+      BFF_PORT: "8787"
+      BFF_PERSISTENCE_MODE: sqlite
+      BFF_DATA_DIR: /data
+    volumes:
+      - vhera-data:/data
+    ports:
+      - "127.0.0.1:${VHERA_BFF_PORT:-8787}:8787"
+
+volumes:
+  vhera-data:

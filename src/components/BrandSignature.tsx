@@ -1,3 +1,4 @@
+import vheraTagIcon from '../assets/brand/vhera-tag-icon.png';
 import vheraTagLogo from '../assets/brand/vhera-tag-logo.png';
 
 type BrandSignatureProps = {
@@ -24,11 +25,10 @@ function BrandSignature({
 
   return (
     <div className={className}>
-      <img src={vheraTagLogo} alt="Vhera Tag - Logo" className="brand-signature__logo" />
+      <img src={compact ? vheraTagIcon : vheraTagLogo} alt="" className="brand-signature__logo" />
       <div className="brand-signature__content">
         <div className="brand-signature__name-wrap">
           <span className="brand-signature__name">Vhera Tag</span>
-          <span className="brand-signature__chip">ESL</span>
         </div>
         {showTagline ? <p className="brand-signature__tagline">Etiquetas Digitais</p> : null}
       </div>

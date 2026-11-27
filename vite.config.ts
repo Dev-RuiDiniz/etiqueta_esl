@@ -18,6 +18,10 @@ export default defineConfig(({ mode }) => {
           target: bffTarget,
           changeOrigin: true
         },
+        '/api/admin': {
+          target: bffTarget,
+          changeOrigin: true
+        },
         '/api/auth': {
           target: bffTarget,
           changeOrigin: true

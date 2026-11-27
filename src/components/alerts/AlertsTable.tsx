@@ -14,26 +14,26 @@ type AlertsTableProps = {
 function AlertsTable({ alerts, isResolvingById, onResolve, onViewTag }: AlertsTableProps) {
   return (
     <div className="card border-0 shadow-sm app-surface">
-      <div className="table-responsive">
-        <table className="table table-hover align-middle mb-0 admin-table">
-          <thead>
-            <tr>
-              <th scope="col">Data/hora</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Prioridade</th>
-              <th scope="col">Ativo ID</th>
-              <th scope="col">Produto</th>
-              <th scope="col">Localização</th>
-              <th scope="col">Status</th>
-              <th scope="col" className="text-end">
+      <div className="table-responsive operational-table-frame">
+        <table className="table table-hover align-middle mb-0 operational-table" role="table" aria-label="Incidentes">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Data/hora</th>
+              <th scope="col" role="columnheader">Tipo</th>
+              <th scope="col" role="columnheader">Prioridade</th>
+              <th scope="col" role="columnheader">Ativo ID</th>
+              <th scope="col" role="columnheader">Produto</th>
+              <th scope="col" role="columnheader">Localização</th>
+              <th scope="col" role="columnheader">Status</th>
+              <th scope="col" role="columnheader" className="text-end">
                 Ações
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {alerts.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="py-5 text-muted text-center">
+              <tr role="row">
+                <td role="cell" colSpan={8} className="record-title py-5 text-muted text-center">
                   Nenhum alerta encontrado
                 </td>
               </tr>
@@ -42,28 +42,28 @@ function AlertsTable({ alerts, isResolvingById, onResolve, onViewTag }: AlertsTa
                 const isResolving = Boolean(isResolvingById[alert.id]);
 
                 return (
-                  <tr key={alert.id} className={alert.status === 'OPEN' ? 'alerts-open-row' : undefined}>
-                    <td>
+                  <tr role="row" key={alert.id} className={alert.status === 'OPEN' ? 'alerts-open-row' : undefined}>
+                    <td role="cell" data-label="Data e hora">
                       <div>{formatDateTimeBR(alert.createdAt)}</div>
                       {alert.details ? <small className="text-muted">{alert.details}</small> : null}
                     </td>
-                    <td>
+                    <td role="cell" data-label="Tipo">
                       <AlertTypeBadge type={alert.type} />
                     </td>
-                    <td>
+                    <td role="cell" data-label="Prioridade">
                       <AlertPriorityBadge priority={alert.priority} />
                     </td>
-                    <td className="fw-semibold">{alert.tagId}</td>
-                    <td>
+                    <td role="cell" data-label="Etiqueta">{alert.tagId}</td>
+                    <td role="cell" className="record-title">
                       <div>{alert.productName}</div>
                       <small className="text-muted">{alert.sku}</small>
                     </td>
-                    <td>{alert.location}</td>
-                    <td>
+                    <td role="cell" data-label="Localização" className="record-wide">{alert.location}</td>
+                    <td role="cell" data-label="Status">
                       <AlertStatusBadge status={alert.status} />
                     </td>
-                    <td className="text-end">
-                      <div className="d-flex gap-2 justify-content-end flex-wrap">
+                    <td role="cell" className="record-actions">
+                      <div className="operational-actions">
                         {alert.status === 'OPEN' ? (
                           <button
                             type="button"
@@ -75,7 +75,7 @@ function AlertsTable({ alerts, isResolvingById, onResolve, onViewTag }: AlertsTa
                           </button>
                         ) : null}
                         <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onViewTag(alert.tagId)}>
-                          Abrir ativo
+                          Ver etiqueta
                         </button>
                       </div>
                     </td>

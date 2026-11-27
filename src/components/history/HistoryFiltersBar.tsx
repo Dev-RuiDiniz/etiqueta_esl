@@ -24,8 +24,8 @@ function HistoryFiltersBar({ filters, validationMessage, onApply, onClear }: His
           </div>
         ) : null}
 
-        <div className="row g-3 align-items-end">
-          <div className="col-12 col-md-6 col-lg-2">
+        <form className="operational-filters compact-filters" onSubmit={(event) => { event.preventDefault(); onApply(draft); }}>
+          <div className="filter-field">
             <label className="form-label" htmlFor="history-filter-start-date">
               Data inicial
             </label>
@@ -38,7 +38,7 @@ function HistoryFiltersBar({ filters, validationMessage, onApply, onClear }: His
             />
           </div>
 
-          <div className="col-12 col-md-6 col-lg-2">
+          <div className="filter-field">
             <label className="form-label" htmlFor="history-filter-end-date">
               Data final
             </label>
@@ -51,7 +51,7 @@ function HistoryFiltersBar({ filters, validationMessage, onApply, onClear }: His
             />
           </div>
 
-          <div className="col-12 col-md-6 col-lg-2">
+          <div className="filter-field">
             <label className="form-label" htmlFor="history-filter-sku">
               SKU
             </label>
@@ -65,7 +65,7 @@ function HistoryFiltersBar({ filters, validationMessage, onApply, onClear }: His
             />
           </div>
 
-          <div className="col-12 col-md-6 col-lg-2">
+          <div className="filter-field">
             <label className="form-label" htmlFor="history-filter-tag-id">
               Ativo ID
             </label>
@@ -79,7 +79,7 @@ function HistoryFiltersBar({ filters, validationMessage, onApply, onClear }: His
             />
           </div>
 
-          <div className="col-12 col-md-6 col-lg-2">
+          <div className="filter-field">
             <label className="form-label" htmlFor="history-filter-status">
               Status
             </label>
@@ -97,15 +97,15 @@ function HistoryFiltersBar({ filters, validationMessage, onApply, onClear }: His
             </select>
           </div>
 
-          <div className="col-12 col-lg-2 d-flex gap-2">
-            <button type="button" className="btn btn-primary flex-fill" onClick={() => onApply(draft)}>
+          <div className="filter-actions operational-actions">
+            <button type="submit" className="btn btn-primary flex-fill">
               Aplicar filtros
             </button>
             <button type="button" className="btn btn-outline-secondary flex-fill" onClick={onClear}>
               Limpar filtros
             </button>
           </div>
-        </div>
+        </form>
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import { API_MODE } from '../services/api';
 import { FormEvent, useState } from 'react';
 import EmptyState from '../components/common/EmptyState';
 import ErrorState from '../components/common/ErrorState';
@@ -97,19 +98,27 @@ function AdminUsers() {
   };
 
   return (
-    <div className="container-fluid px-0 admin-page">
+    <div className="container-fluid px-0 admin-page operational-page">
       <header className="page-header mb-4">
         <div>
           <span className="eyebrow">Administração</span>
-          <h1 className="h3 mb-1">Gestão de identidades LiveLabel</h1>
+          <h1 className="h3 mb-1">Usuários e permissões</h1>
           <p className="text-muted mb-0">Crie contas, ajuste papéis e preserve a segurança da operação com renovação controlada de sessão.</p>
         </div>
       </header>
 
+      {API_MODE === 'mock' ? <p className="demo-note">Contas de exemplo. Alterações de usuários ficam disponíveis no modo real.</p> : null}
+
+            {feedback ? (
+              <div className={`mb-3 ${feedback.ok ? 'app-alert app-alert--success' : 'app-alert app-alert--danger'}`} role="alert">
+                {feedback.text}
+              </div>
+            ) : null}
       <section className="row g-4">
         <div className="col-12 col-xl-4">
-          <article className="app-surface p-4 h-100">
-            <h2 className="h5 mb-3">Novo usuário</h2>
+          <details className="app-surface operational-disclosure">
+            <summary>Novo usuário</summary>
+            <div className="card-body">
             <form onSubmit={(event) => void handleCreate(event)}>
               <div className="mb-3">
                 <label className="form-label" htmlFor="admin-user-email">
@@ -153,38 +162,31 @@ function AdminUsers() {
                   <option value="desenvolvedor">desenvolvedor</option>
                 </select>
               </div>
-              <button type="submit" className="btn btn-primary w-100" disabled={saving}>
+              <button type="submit" className="btn btn-primary w-100" disabled={saving || API_MODE === 'mock'}>
                 {saving ? 'Salvando...' : 'Criar usuário'}
               </button>
             </form>
 
-            {feedback ? (
-              <div className={`mt-3 mb-0 ${feedback.ok ? 'app-alert app-alert--success' : 'app-alert app-alert--danger'}`} role="alert">
-                {feedback.text}
-              </div>
-            ) : null}
-          </article>
+            </div>
+          </details>
         </div>
 
         <div className="col-12 col-xl-8">
           <article className="app-surface p-4 h-100">
-            <div className="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
-              <div>
-                <h2 className="h5 mb-1">Contas cadastradas</h2>
-                <p className="text-muted small mb-0">Ajuste o papel operacional e execute ações administrativas rápidas.</p>
+            <h2 className="h5 mb-3">Contas cadastradas</h2>
+            <div className="operational-filters compact-filters mb-3">
+              <div className="filter-field filter-wide">
+                <label className="form-label" htmlFor="admin-filter-email">Buscar por e-mail</label>
+                <input id="admin-filter-email" type="search" className="form-control" value={search}
+                  onChange={(event) => setSearch(event.target.value)} />
               </div>
-              <div className="d-flex flex-column flex-sm-row gap-2">
-                <input
-                  className="form-control"
-                  placeholder="Buscar por e-mail"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-                <select className="form-select" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
+              <div className="filter-field">
+                <label className="form-label" htmlFor="admin-filter-role">Perfil</label>
+                <select id="admin-filter-role" className="form-select" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
                   <option value="">Todos os perfis</option>
-                  <option value="usuario">usuario</option>
-                  <option value="administrador">administrador</option>
-                  <option value="desenvolvedor">desenvolvedor</option>
+                  <option value="usuario">Usuário</option>
+                  <option value="administrador">Administrador</option>
+                  <option value="desenvolvedor">Desenvolvedor</option>
                 </select>
               </div>
             </div>
@@ -202,30 +204,32 @@ function AdminUsers() {
             ) : !users || users.length === 0 ? (
               <EmptyState
                 title="Nenhum usuário encontrado"
-                description="Ajuste os filtros ou crie uma nova conta pelo formulário ao lado."
+                description="Ajuste os filtros ou abra Novo usuário para criar uma conta."
               />
             ) : (
-              <div className="table-responsive">
-                <table className="table align-middle admin-table mb-0">
-                  <thead>
-                    <tr>
-                      <th>Usuário</th>
-                      <th>Perfil</th>
-                      <th>Criação</th>
-                      <th>Ações</th>
+              <div className="table-responsive operational-table-frame">
+                <table className="table align-middle operational-table mb-0" role="table" aria-label="Contas cadastradas">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">Usuário</th>
+                      <th scope="col" role="columnheader">Perfil</th>
+                      <th scope="col" role="columnheader">Criação</th>
+                      <th scope="col" role="columnheader">Ações</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {users.map((user) => (
-                      <tr key={user.id}>
-                        <td>
+                      <tr role="row" key={user.id}>
+                        <td role="cell" className="record-title">
                           <div className="fw-semibold">{user.email}</div>
                           <div className="small text-muted">{user.id}</div>
                         </td>
-                        <td style={{ minWidth: 200 }}>
+                        <td role="cell" data-label="Perfil">
                           <select
                             className="form-select form-select-sm"
                             value={user.role}
+                            aria-label={`Perfil de ${user.email}`}
+                            disabled={API_MODE === 'mock'}
                             onChange={(event) => void handleRoleChange(user, event.target.value as AppUserRole)}
                           >
                             <option value="usuario">usuario</option>
@@ -233,12 +237,13 @@ function AdminUsers() {
                             <option value="desenvolvedor">desenvolvedor</option>
                           </select>
                         </td>
-                        <td>{new Date(user.created_at).toLocaleString('pt-BR')}</td>
-                        <td>
-                          <div className="d-flex flex-wrap gap-2">
+                        <td role="cell" data-label="Criação">{new Date(user.created_at).toLocaleString('pt-BR')}</td>
+                        <td role="cell" className="record-actions">
+                          <div className="operational-actions">
                             <button
                               type="button"
                               className="btn btn-outline-primary btn-sm"
+                              disabled={API_MODE === 'mock'}
                               onClick={() => void handleResetPassword(user)}
                             >
                               Redefinir senha
@@ -246,6 +251,7 @@ function AdminUsers() {
                             <button
                               type="button"
                               className="btn btn-outline-secondary btn-sm"
+                              disabled={API_MODE === 'mock'}
                               onClick={() => void handleRevokeSessions(user)}
                             >
                               Revogar sessões

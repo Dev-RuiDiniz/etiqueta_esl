@@ -4,14 +4,14 @@ import { NavLink, Outlet, useSearchParams } from '../lib/router';
 
 function AtualizacoesHub() {
   return (
-    <div className="container-fluid px-0">
+    <div className="container-fluid px-0 operational-page updates-page">
       <header className="page-header mb-4">
-        <span className="eyebrow">LiveLabel</span>
         <h1 className="h3 mb-1">Atualizações de conteúdo</h1>
-        <p className="text-muted mb-0">Fluxos de sincronização individual e em lote para manter comunicação visual e preço sempre coerentes.</p>
+        <p className="text-muted mb-0">Envie novos preços para uma etiqueta ou importe uma lista em CSV.</p>
       </header>
 
-      <ul className="nav nav-tabs mb-4">
+      <nav aria-label="Tipos de atualização">
+      <ul className="nav nav-tabs update-tabs mb-4">
         <li className="nav-item">
           <NavLink
             end
@@ -27,6 +27,7 @@ function AtualizacoesHub() {
           </NavLink>
         </li>
       </ul>
+      </nav>
 
       <Outlet />
     </div>

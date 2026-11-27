@@ -1,13 +1,21 @@
+import { demoAdminDashboard, demoAdminUsers } from '../mocks/admin';
+import { API_MODE } from './api';
 import { adminGet, adminPatch, adminPost } from './esl/apiClient';
 import type { AdminDashboardSummary, AdminUser } from '../types/admin';
 import type { AppUserRole } from '../types/auth';
 
 export async function getAdminDashboardSummary(): Promise<AdminDashboardSummary> {
+  if (API_MODE === 'mock') return demoAdminDashboard;
   const result = await adminGet<AdminDashboardSummary>('/dashboard');
   return result.data as AdminDashboardSummary;
 }
 
 export async function listAdminUsers({ search = '', role = '' }: { search?: string; role?: string } = {}): Promise<AdminUser[]> {
+  if (API_MODE === 'mock') {
+    const query = search.trim().toLocaleLowerCase('pt-BR');
+    return demoAdminUsers.filter((user) => user.email.includes(query) && (!role || user.role === role));
+  }
+
   const params = new URLSearchParams();
 
   if (search.trim()) {

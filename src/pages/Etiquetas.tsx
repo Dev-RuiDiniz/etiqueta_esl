@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import EmptyState from '../components/common/EmptyState';
 import ErrorState from '../components/common/ErrorState';
 import LoadingState from '../components/common/LoadingState';
@@ -10,6 +10,9 @@ import {
   type TemplatePayloadForm
 } from '../config/templateFields';
 import useAsync from '../hooks/useAsync';
+import { useSearchParams } from '../lib/router';
+import { demoProducts, demoStations } from '../mocks/esl';
+import { API_MODE } from '../services/api';
 import {
   bindCatalogItem,
   createCatalogItem,
@@ -189,17 +192,21 @@ function stationLabel(stationCode: string) {
 }
 
 function Etiquetas() {
+  const [searchParams] = useSearchParams();
+  const linkedTag = searchParams.get('tagId');
   const {
     data: overviewData,
     loading,
     error,
     run: reloadOverview
   } = useAsync(async () => {
+    if (API_MODE === 'mock') return demoStations;
     const result = await getStationsOverview();
     return result.data;
   }, []);
 
   const { data: productsData, run: reloadProducts } = useAsync(async () => {
+    if (API_MODE === 'mock') return demoProducts;
     const result = await listProducts(1, 200);
     return result.data?.products ?? [];
   }, []);
@@ -209,6 +216,8 @@ function Etiquetas() {
   const products = useMemo<EslProductListItem[]>(() => productsData ?? [], [productsData]);
 
   const [selectedStationCode, setSelectedStationCode] = useState('');
+  const [query, setQuery] = useState(linkedTag ?? '');
+  const [statusFilter, setStatusFilter] = useState('');
   const [createForm, setCreateForm] = useState(emptyCreateForm);
   const [createSubmitting, setCreateSubmitting] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -229,6 +238,17 @@ function Etiquetas() {
     }
   }, [selectedStationCode, stations]);
 
+  useEffect(() => {
+    setQuery(linkedTag ?? '');
+    setStatusFilter('');
+  }, [linkedTag]);
+
+  useEffect(() => {
+    if (!linkedTag) return;
+    const matchingStation = stations.find((station) => station.tags.some((tag) => tag.esl_code === linkedTag));
+    if (matchingStation) setSelectedStationCode(matchingStation.station_code);
+  }, [linkedTag, stations]);
+
   const activeStation = useMemo<EslStationOverview | null>(() => {
     if (stations.length === 0) {
       return null;
@@ -240,7 +260,15 @@ function Etiquetas() {
   const activeTags = activeStation?.tags ?? [];
 
   const productByCode = useMemo(() => new Map(products.map((product) => [product.product_code, product])), [products]);
-  const activeTag = useMemo(() => activeTags.find((tag) => tag.esl_code === activeTagCode) ?? null, [activeTagCode, activeTags]);
+  const activeTag = activeTags.find((tag) => tag.esl_code === activeTagCode) ?? null;
+  const normalizedQuery = query.trim().toLocaleLowerCase('pt-BR');
+  const visibleTags = activeTags.filter((tag) => {
+    const productCode = tag.binding?.product_code ?? '';
+    return (!statusFilter || tag.status === statusFilter) &&
+      [tag.esl_code, tag.display_name, productCode, productByCode.get(productCode)?.product_name].some(
+        (value) => value?.toLocaleLowerCase('pt-BR').includes(normalizedQuery)
+      );
+  });
   const selectedTemplate = useMemo(
     () => activeTag?.compatible_templates.find((template) => String(template.id) === bindForm.template_id) ?? null,
     [activeTag, bindForm.template_id]
@@ -398,19 +426,20 @@ function Etiquetas() {
   };
 
   return (
-    <div className="container-fluid px-0">
+    <div className="container-fluid px-0 operational-page">
       <header className="page-header mb-4">
-        <span className="eyebrow">LiveLabel</span>
-        <h1 className="h3 mb-1">Rede de estações e etiquetas</h1>
-        <p className="text-muted mb-0">Malha operacional agrupada por `ap_code`, com cadastro, descoberta, templates compatíveis e comandos em tempo real.</p>
+        <h1 className="h3 mb-1">Rede de etiquetas</h1>
+        <p className="text-muted mb-0">Encontre etiquetas por central, acompanhe o status e gerencie vínculos com produtos.</p>
       </header>
 
-      <div className="row g-4 mb-4">
+      {API_MODE === 'mock' ? <p className="demo-note">Etiquetas de exemplo. Comandos de equipamento ficam disponíveis no modo real.</p> : null}
+
+      <div className="row g-3 mb-4">
         <div className="col-12 col-xl-4">
-          <div className="card border-0 shadow-sm h-100 app-surface">
+          <details className="card app-surface operational-disclosure">
+            <summary>Cadastrar etiqueta</summary>
             <div className="card-body">
-              <h2 className="h5 mb-3">Cadastrar ativo LiveLabel</h2>
-              <form onSubmit={(event) => void handleCreate(event)}>
+              <form className="operational-form" onSubmit={(event) => void handleCreate(event)}>
                 <div className="mb-3">
                   <label htmlFor="catalog-esl-code" className="form-label">Código do ativo</label>
                   <input
@@ -443,38 +472,38 @@ function Etiquetas() {
                   />
                   <div className="form-text">Opcional. Referência usada até a descoberta real pela infraestrutura do fornecedor.</div>
                 </div>
-                <button type="submit" className="btn btn-primary w-100" disabled={createSubmitting}>
-                  {createSubmitting ? 'Salvando...' : 'Cadastrar ativo'}
+                <button type="submit" className="btn btn-primary w-100" disabled={createSubmitting || API_MODE === 'mock'}>
+                  {createSubmitting ? 'Salvando...' : 'Cadastrar etiqueta'}
                 </button>
               </form>
             </div>
-          </div>
+          </details>
         </div>
 
         <div className="col-12 col-xl-4">
-          <div className="card border-0 shadow-sm h-100 app-surface">
+          <details className="card app-surface operational-disclosure">
+            <summary>Descoberta por estação</summary>
             <div className="card-body d-flex flex-column">
-              <h2 className="h5 mb-3">Descoberta por estação</h2>
               <p className="text-muted mb-4">
-                Busca etiquetas visíveis no vendor/cloud, agrupa por `ap_code` e reconcilia ativos pendentes cadastrados pela plataforma.
+                Busca etiquetas no fornecedor, agrupa por central e atualiza os cadastros pendentes.
               </p>
-              <button type="button" className="btn btn-outline-primary mt-auto" onClick={() => void handleImport()} disabled={importing}>
-                {importing ? 'Importando...' : 'Importar ativos do vendor'}
+              <button type="button" className="btn btn-outline-primary mt-auto" onClick={() => void handleImport()} disabled={importing || API_MODE === 'mock'}>
+                {importing ? 'Importando...' : 'Importar etiquetas'}
               </button>
             </div>
-          </div>
+          </details>
         </div>
 
         <div className="col-12 col-xl-4">
-          <div className="card border-0 shadow-sm h-100 app-surface">
+          <details className="card app-surface operational-disclosure">
+            <summary>Resumo geral</summary>
             <div className="card-body">
-              <h2 className="h5 mb-3">Resumo geral</h2>
               <div className="d-flex justify-content-between py-2 border-bottom">
-                <span className="text-muted">Base stations visíveis</span>
+                <span className="text-muted">Centrais visíveis</span>
                 <strong>{totals.stations}</strong>
               </div>
               <div className="d-flex justify-content-between py-2 border-bottom">
-                <span className="text-muted">Ativos mapeados</span>
+                <span className="text-muted">Etiquetas mapeadas</span>
                 <strong>{totals.tags}</strong>
               </div>
               <div className="d-flex justify-content-between py-2 border-bottom">
@@ -489,7 +518,7 @@ function Etiquetas() {
                 Atualizar visão operacional
               </button>
             </div>
-          </div>
+          </details>
         </div>
       </div>
 
@@ -510,7 +539,7 @@ function Etiquetas() {
       ) : stations.length === 0 ? (
         <EmptyState
           title="Nenhuma base station visível"
-          description="Importe ativos do vendor para descobrir `ap_code` e montar a visão operacional da rede LiveLabel."
+          description="Importe ativos do vendor para descobrir `ap_code` e montar a visão operacional da rede Vhera Tag."
           action={
             <button className="btn btn-outline-primary" type="button" onClick={() => void handleImport()}>
               Importar do vendor
@@ -521,33 +550,47 @@ function Etiquetas() {
         <>
           <div className="card border-0 shadow-sm mb-4 app-surface">
             <div className="card-body">
-              <div className="d-flex flex-wrap gap-2">
-                {stations.map((station) => (
-                  <button
-                    key={station.station_code}
-                    type="button"
-                    className={`btn ${activeStation?.station_code === station.station_code ? 'btn-primary' : 'btn-outline-secondary'}`}
-                    onClick={() => setSelectedStationCode(station.station_code)}
-                  >
-                    {stationLabel(station.station_code)} ({station.total_tags})
-                  </button>
-                ))}
+              <div className="operational-filters">
+                <div>
+                  <label className="form-label" htmlFor="station-filter">Central</label>
+                  <select id="station-filter" className="form-select" value={activeStation?.station_code ?? ''} onChange={(event) => setSelectedStationCode(event.target.value)}>
+                    {stations.map((station) => (
+                      <option key={station.station_code} value={station.station_code}>{stationLabel(station.station_code)} ({station.total_tags})</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="tag-query">Buscar etiqueta ou produto</label>
+                  <input id="tag-query" type="search" className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Código ou nome" />
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="tag-status">Conectividade</label>
+                  <select id="tag-status" className="form-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                    <option value="">Todos os estados</option>
+                    <option value="ONLINE">Online</option>
+                    <option value="OFFLINE">Offline</option>
+                    <option value="UNKNOWN">Desconhecida</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
 
           {activeStation ? (
             <>
-              <div className="row g-4 mb-4">
+              <details className="card mb-4 app-surface operational-disclosure">
+                <summary>Resumo da central</summary>
+                <div className="card-body">
+              <div className="row g-3">
                 <div className="col-12 col-lg-4">
                   <div className="card border-0 shadow-sm h-100 app-surface">
                     <div className="card-body">
-                      <h2 className="h5 mb-3">Station ativa</h2>
+                      <h2 className="h5 mb-3">Central selecionada</h2>
                       <div className="fs-5 fw-semibold">{stationLabel(activeStation.station_code)}</div>
                       <p className="text-muted mb-3">
                         {activeStation.station_code === 'UNASSIGNED'
                           ? 'Etiquetas sem associação conhecida a uma base station.'
-                          : 'Identificador operacional derivado do campo `ap_code` retornado pelo vendor.'}
+                          : 'Identificador informado pelo fornecedor.'}
                       </p>
                       <div className="d-flex justify-content-between py-2 border-bottom">
                         <span className="text-muted">Etiquetas</span>
@@ -583,7 +626,7 @@ function Etiquetas() {
                             <div className="fw-semibold">
                               {activeTags.reduce((total, tag) => total + tag.compatible_templates.length, 0)}
                             </div>
-                            <div className="small text-muted mt-2">Somatório das opções compatíveis expostas nas etiquetas da station.</div>
+                            <div className="small text-muted mt-2">Total de opções disponíveis nas etiquetas desta central.</div>
                           </div>
                         </div>
                       </div>
@@ -592,12 +635,15 @@ function Etiquetas() {
                 </div>
               </div>
 
+                </div>
+              </details>
+
               <div className="card border-0 shadow-sm app-surface">
                 <div className="card-body">
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h2 className="h5 mb-0">Etiquetas da station ({activeTags.length})</h2>
+                  <div className="operational-toolbar mb-3">
+                    <h2 className="h5 mb-0">Etiquetas da central ({visibleTags.length} de {activeTags.length})</h2>
                     <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => void reloadOverview()}>
-                      Recarregar station
+                      Recarregar
                     </button>
                   </div>
 
@@ -606,40 +652,43 @@ function Etiquetas() {
                       title="Nenhuma etiqueta nesta station"
                       description="A station está visível, mas ainda não há etiquetas reconciliadas nela."
                     />
+                  ) : visibleTags.length === 0 ? (
+                    <p className="text-muted mb-0" role="status">Nenhuma etiqueta corresponde aos filtros desta central.</p>
                   ) : (
-                    <div className="table-responsive">
-                      <table className="table table-hover align-middle admin-table">
-                        <thead>
-                          <tr>
-                            <th>Ativo</th>
-                            <th>Registro</th>
-                            <th>Status</th>
-                            <th>Bateria</th>
-                            <th>Produto atual</th>
-                            <th>Template atual</th>
-                            <th>Tipo</th>
-                            <th>Última leitura</th>
-                            <th>Ações</th>
+                    <div className="table-responsive operational-table-frame" tabIndex={0} role="region" aria-label="Lista com rolagem de etiquetas">
+                      <table className="table table-hover align-middle operational-table labels-table mb-0" role="table" aria-label="Etiquetas da central">
+                        <thead role="rowgroup">
+                          <tr role="row">
+                            <th scope="col" role="columnheader">Ativo</th>
+                            <th scope="col" role="columnheader">Registro</th>
+                            <th scope="col" role="columnheader">Status</th>
+                            <th scope="col" role="columnheader">Bateria</th>
+                            <th scope="col" role="columnheader">Produto atual</th>
+                            <th scope="col" role="columnheader">Template atual</th>
+                            <th scope="col" role="columnheader">Tipo</th>
+                            <th scope="col" role="columnheader">Última leitura</th>
+                            <th scope="col" role="columnheader">Ações</th>
                           </tr>
                         </thead>
-                        <tbody>
-                          {activeTags.map((tag) => (
-                            <tr key={tag.esl_code}>
-                              <td>
+                        <tbody role="rowgroup">
+                          {visibleTags.map((tag) => (
+                            <Fragment key={tag.esl_code}>
+                            <tr role="row">
+                              <td role="cell" data-label="Etiqueta" className="record-title">
                                 <div className="fw-semibold"><code>{tag.esl_code}</code></div>
                                 <small className="text-muted">{tag.display_name ?? 'Sem nome local'}</small>
                                 {tag.expected_ap_code && !tag.ap_code ? (
                                   <div className="small text-muted mt-1">Base esperada: {tag.expected_ap_code}</div>
                                 ) : null}
                               </td>
-                              <td>
+                              <td role="cell" data-label="Registro">
                                 <span className={`badge ${registrationBadgeClass(tag.registration_status)}`}>{registrationLabel(tag.registration_status)}</span>
                               </td>
-                              <td>
+                              <td role="cell" data-label="Status">
                                 <span className={`badge ${statusBadgeClass(tag)}`}>{tag.status}</span>
                               </td>
-                              <td>{formatBattery(tag)}</td>
-                              <td>
+                              <td role="cell" data-label="Bateria">{formatBattery(tag)}</td>
+                              <td role="cell" data-label="Produto atual">
                                 {tag.binding ? (
                                   <>
                                     <div className="fw-semibold">{tag.binding.product_code}</div>
@@ -653,22 +702,22 @@ function Etiquetas() {
                                   <span className="text-muted">Sem vínculo</span>
                                 )}
                               </td>
-                              <td>{tag.binding?.template_id ?? '—'}</td>
-                              <td>
+                              <td role="cell" data-label="Modelo">{tag.binding?.template_id ?? '—'}</td>
+                              <td role="cell" data-label="Tipo">
                                 <div>{tag.esltype_code ?? 'Tipo desconhecido'}</div>
                                 <small className="text-muted">{tag.compatibility_known ? `${tag.compatible_templates.length} template(s)` : 'Compatibilidade desconhecida'}</small>
                               </td>
-                              <td>{formatDateTime(tag.snapshot?.seen_at ?? tag.snapshot?.updated_at ?? tag.snapshot?.created_at)}</td>
-                              <td>
-                                <div className="d-flex flex-wrap gap-2">
-                                  <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => openControls(tag)}>
+                              <td role="cell" data-label="Última leitura">{formatDateTime(tag.snapshot?.seen_at ?? tag.snapshot?.updated_at ?? tag.snapshot?.created_at)}</td>
+                              <td role="cell" data-label="Ações" className="record-actions">
+                                <div className="operational-actions">
+                                  <button type="button" className="btn btn-sm btn-outline-primary" aria-expanded={activeTagCode === tag.esl_code} onClick={() => openControls(tag)}>
                                     {activeTagCode === tag.esl_code ? 'Fechar controles' : 'Controlar'}
                                   </button>
                                   <button
                                     type="button"
                                     className="btn btn-sm btn-outline-dark"
                                     onClick={() => void handleSearch(tag)}
-                                    disabled={rowBusyCode === tag.esl_code || tag.registration_status === 'PENDING_DISCOVERY'}
+                                    disabled={API_MODE === 'mock' || rowBusyCode === tag.esl_code || tag.registration_status === 'PENDING_DISCOVERY'}
                                   >
                                     Localizar
                                   </button>
@@ -676,22 +725,26 @@ function Etiquetas() {
                                     type="button"
                                     className="btn btn-sm btn-outline-secondary"
                                     onClick={() => void handleRefresh(tag)}
-                                    disabled={rowBusyCode === tag.esl_code || tag.registration_status === 'PENDING_DISCOVERY'}
+                                    disabled={API_MODE === 'mock' || rowBusyCode === tag.esl_code || tag.registration_status === 'PENDING_DISCOVERY'}
                                   >
-                                    Refresh
+                                    Atualizar
                                   </button>
                                   <button
                                     type="button"
                                     className="btn btn-sm btn-outline-danger"
                                     onClick={() => void handleUnbind(tag)}
-                                    disabled={!tag.binding || rowBusyCode === tag.esl_code || tag.registration_status === 'PENDING_DISCOVERY'}
+                                    disabled={API_MODE === 'mock' || !tag.binding || rowBusyCode === tag.esl_code || tag.registration_status === 'PENDING_DISCOVERY'}
                                   >
                                     Desvincular
                                   </button>
                                 </div>
 
+                              </td>
+                            </tr>
                                 {activeTagCode === tag.esl_code ? (
-                                  <div className="border rounded p-3 mt-3 bg-light">
+                                  <tr role="row" className="record-panel">
+                                    <td role="cell" colSpan={9}>
+                                  <div className="table-inline-panel rounded p-3">
                                     {tag.registration_status === 'PENDING_DISCOVERY' ? (
                                       <div className="app-alert app-alert--warning py-2 mb-3" role="alert">
                                         Ativo cadastrado localmente. Aguarde descoberta real no vendor/base station para habilitar bind, LED e refresh.
@@ -699,10 +752,10 @@ function Etiquetas() {
                                     ) : null}
                                     <div className="row g-2">
                                       <div className="col-12 col-lg-6">
-                                        <label className="form-label">Produto</label>
+                                        <label className="form-label" htmlFor="tag-bind-product">Produto</label>
                                         <select
                                           className="form-select"
-                                          value={bindForm.product_code}
+                                          id="tag-bind-product" value={bindForm.product_code}
                                           onChange={(event) => {
                                             const selectedCode = event.target.value;
                                             setBindForm((current) => ({ ...current, product_code: selectedCode }));
@@ -718,10 +771,10 @@ function Etiquetas() {
                                         </select>
                                       </div>
                                       <div className="col-12 col-lg-6">
-                                        <label className="form-label">Template compatível</label>
+                                        <label className="form-label" htmlFor="tag-bind-template">Modelo compatível</label>
                                         <select
                                           className="form-select"
-                                          value={bindForm.template_id}
+                                          id="tag-bind-template" value={bindForm.template_id}
                                           onChange={(event) => setBindForm((current) => ({ ...current, template_id: event.target.value }))}
                                           disabled={tag.compatible_templates.length === 0}
                                         >
@@ -762,11 +815,11 @@ function Etiquetas() {
                                             .filter((field) => templateProfile.fields.includes(field.key))
                                             .map((field) => (
                                             <div key={field.key} className="col-12 col-md-6 col-xl-4">
-                                              <label className="form-label small">{templateProfile.fieldLabels?.[field.key] ?? field.label}</label>
+                                              <label className="form-label small" htmlFor={`tag-field-${field.key}`}>{templateProfile.fieldLabels?.[field.key] ?? field.label}</label>
                                               <input
                                                 className="form-control form-control-sm"
                                                 inputMode={field.type === 'number' ? 'decimal' : undefined}
-                                                value={templatePayloadForm[field.key]}
+                                                id={`tag-field-${field.key}`} value={templatePayloadForm[field.key]}
                                                 onChange={(event) =>
                                                   setTemplatePayloadForm((current) => ({
                                                     ...current,
@@ -779,11 +832,11 @@ function Etiquetas() {
                                           ))}
                                           {templateProfile.allowExtend ? (
                                             <div className="col-12">
-                                              <label className="form-label small">Extend (JSON opcional)</label>
+                                              <label className="form-label small" htmlFor="tag-field-extend">Extend (JSON opcional)</label>
                                               <textarea
                                                 className="form-control form-control-sm"
                                                 rows={3}
-                                                value={templatePayloadForm.extend}
+                                                id="tag-field-extend" value={templatePayloadForm.extend}
                                                 onChange={(event) =>
                                                   setTemplatePayloadForm((current) => ({
                                                     ...current,
@@ -807,7 +860,7 @@ function Etiquetas() {
                                         type="button"
                                         className="btn btn-primary btn-sm"
                                         onClick={() => void handleBind(tag)}
-                                        disabled={rowBusyCode === tag.esl_code || tag.registration_status === 'PENDING_DISCOVERY'}
+                                        disabled={API_MODE === 'mock' || rowBusyCode === tag.esl_code || tag.registration_status === 'PENDING_DISCOVERY'}
                                       >
                                         Vincular produto
                                       </button>
@@ -815,15 +868,16 @@ function Etiquetas() {
                                         type="button"
                                         className="btn btn-outline-primary btn-sm"
                                         onClick={() => void handleDirectUpdate(tag)}
-                                        disabled={rowBusyCode === tag.esl_code || tag.registration_status === 'PENDING_DISCOVERY' || !bindForm.template_id}
+                                        disabled={API_MODE === 'mock' || rowBusyCode === tag.esl_code || tag.registration_status === 'PENDING_DISCOVERY' || !bindForm.template_id}
                                       >
                                         Aplicar template
                                       </button>
                                     </div>
                                   </div>
+                                    </td>
+                                  </tr>
                                 ) : null}
-                              </td>
-                            </tr>
+                            </Fragment>
                           ))}
                         </tbody>
                       </table>

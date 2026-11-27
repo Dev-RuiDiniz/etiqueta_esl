@@ -11,12 +11,12 @@ function AdminDashboard() {
   const templateTypes = Object.entries(data?.templates.by_type ?? {});
 
   return (
-    <div className="container-fluid px-0 admin-page">
+    <div className="container-fluid px-0 admin-page operational-page">
       <header className="page-header mb-4">
         <div>
           <span className="eyebrow">Administração</span>
-          <h1 className="h3 mb-1">Cockpit LiveLabel de usuários e infraestrutura</h1>
-          <p className="text-muted mb-0">Acompanhe perfis, estações, templates e sinais operacionais em um único cockpit de marca.</p>
+          <h1 className="h3 mb-1">Painel administrativo</h1>
+          <p className="text-muted mb-0">Acompanhe usuários, centrais, modelos de etiqueta e falhas recentes.</p>
         </div>
       </header>
 
@@ -35,16 +35,16 @@ function AdminDashboard() {
       ) : data ? (
         <>
           <section className="row g-3 mb-4">
-            <div className="col-12 col-sm-6 col-xl-3">
+            <div className="col-6 col-xl-3">
               <KpiCard title="Usuários ativos" value={data.users.active} helperText={`${data.users.total} cadastrados`} icon="users" />
             </div>
-            <div className="col-12 col-sm-6 col-xl-3">
+            <div className="col-6 col-xl-3">
               <KpiCard title="Base stations" value={data.stations.totals.stations} helperText={`${data.stations.totals.tags} ativos mapeados`} icon="network" />
             </div>
-            <div className="col-12 col-sm-6 col-xl-3">
+            <div className="col-6 col-xl-3">
               <KpiCard title="Templates" value={data.templates.total} helperText="Modelos em cache operacional" icon="catalog" />
             </div>
-            <div className="col-12 col-sm-6 col-xl-3">
+            <div className="col-6 col-xl-3">
               <KpiCard title="Falhas pendentes" value={data.alerts.pending_dead_letters} helperText="Dead-letters aguardando ação" icon="risk" />
             </div>
           </section>
@@ -79,26 +79,26 @@ function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="table-responsive mt-4">
-                  <table className="table align-middle admin-table mb-0">
-                    <thead>
-                      <tr>
-                        <th>Usuário recente</th>
-                        <th>Perfil</th>
-                        <th>Atualização</th>
+                <div className="table-responsive operational-table-frame mt-4">
+                  <table className="table align-middle operational-table mb-0" role="table" aria-label="Usuários recentes">
+                    <thead role="rowgroup">
+                      <tr role="row">
+                        <th scope="col" role="columnheader">Usuário recente</th>
+                        <th scope="col" role="columnheader">Perfil</th>
+                        <th scope="col" role="columnheader">Atualização</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                       {data.users.recent.map((user) => (
-                        <tr key={user.id}>
-                          <td>
+                        <tr role="row" key={user.id}>
+                          <td role="cell" className="record-title">
                             <div className="fw-semibold">{user.email}</div>
                             <div className="small text-muted">{user.id}</div>
                           </td>
-                          <td>
+                          <td role="cell" data-label="Perfil">
                             <span className="badge text-bg-light border text-capitalize">{user.role}</span>
                           </td>
-                          <td>{user.updated_at ? new Date(user.updated_at).toLocaleString('pt-BR') : 'Agora'}</td>
+                          <td role="cell" data-label="Atualização">{user.updated_at ? new Date(user.updated_at).toLocaleString('pt-BR') : 'Agora'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -109,7 +109,7 @@ function AdminDashboard() {
 
             <div className="col-12 col-xl-5">
               <article className="app-surface p-4 h-100">
-                <h2 className="h5 mb-1">Saúde operacional LiveLabel</h2>
+                <h2 className="h5 mb-1">Saúde operacional Vhera Tag</h2>
                 <p className="text-muted small mb-4">Resumo agregado sem sair do cockpit administrativo.</p>
                 <div className="row g-3">
                   <div className="col-6">
@@ -139,7 +139,7 @@ function AdminDashboard() {
                 </div>
 
                 <div className="mt-4">
-                  <h3 className="h6 mb-3">Top corredores com offline</h3>
+                  <h3 className="h6 mb-3">Etiquetas offline por corredor</h3>
                   {data.esl.offlineByCorridor.length === 0 ? (
                     <p className="small text-muted mb-0">Nenhuma concentração offline detectada no momento.</p>
                   ) : (
@@ -174,23 +174,23 @@ function AdminDashboard() {
                     description="O cockpit exibirá stations assim que houver catálogo e status sincronizados."
                   />
                 ) : (
-                  <div className="table-responsive">
-                    <table className="table align-middle admin-table mb-0">
-                      <thead>
-                        <tr>
-                          <th>Station</th>
-                          <th>Total</th>
-                          <th>Online</th>
-                          <th>Offline</th>
+                  <div className="table-responsive operational-table-frame">
+                    <table className="table align-middle operational-table mb-0" role="table" aria-label="Centrais monitoradas">
+                      <thead role="rowgroup">
+                        <tr role="row">
+                          <th scope="col" role="columnheader">Central</th>
+                          <th scope="col" role="columnheader">Total</th>
+                          <th scope="col" role="columnheader">Online</th>
+                          <th scope="col" role="columnheader">Offline</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody role="rowgroup">
                         {data.stations.recent.map((station) => (
-                          <tr key={station.station_code}>
-                            <td>{station.station_code}</td>
-                            <td>{station.total_tags}</td>
-                            <td>{station.online_tags}</td>
-                            <td>{station.offline_tags}</td>
+                          <tr role="row" key={station.station_code}>
+                            <td role="cell" className="record-title">{station.station_code}</td>
+                            <td role="cell" data-label="Total">{station.total_tags}</td>
+                            <td role="cell" data-label="Online">{station.online_tags}</td>
+                            <td role="cell" data-label="Offline">{station.offline_tags}</td>
                           </tr>
                         ))}
                       </tbody>
